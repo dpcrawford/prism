@@ -2,9 +2,7 @@
 <!--
 MIT License
 
-Copyright (c) 2026 MojoNexus
-
-Prism was made by MojoNexus and Claude (Anthropic).
+Copyright (c) 2026 MojoNexus, made with Claude (Anthropic)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -204,6 +202,8 @@ body.idle #showBar:not(:focus-within){opacity:0;pointer-events:none}
 <style>
 #bay{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#fff4db,#f6d2b3);color:#183c46;font:16px system-ui;color-scheme:light}
 #bay::backdrop{background:none}
+#bay::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 45%,#27306b,#0b1030 60%,#05071a);opacity:0;transition:opacity 2.2s}#bay.night::before{opacity:1}
+#bay .top,#bay .bottom{transition:color 2.2s}#bay.night .top,#bay.night .bottom{color:#fff0cf}
 #bay canvas,body.idle #bay canvas,body.editing #bay canvas{display:block;translate:none;cursor:grab}#bay canvas:active{cursor:grabbing}
 #bay div{position:absolute;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
 #bay .top{top:5%}#bay .bottom{bottom:max(5%,env(safe-area-inset-bottom));font-size:14px}
@@ -2663,6 +2663,82 @@ function openBay(){
   const bird=new T.Group();scene.add(bird);birds.push(bird)
   for(const side of [-1,1])mesh(new T.BoxGeometry(.29,.045,.1),white,side*.13,0,0,bird)
  }
+ // Easter egg inside the easter egg: three knocks on the lamp bring Prism Night.
+ const lamp=scene.children.find(o=>o.material?.emissive?.getHex()),sky=scene.children.find(o=>o.isHemisphereLight)
+ const dayColors=[sky.color.clone(),sky.groundColor.clone(),sun.color.clone()],nightColors=[0x6f8fe0,0x1b2550,0x8fa8ff].map(c=>new T.Color(c))
+ const glow=new T.PointLight(0xffc56b,0,9,1.6);glow.position.set(0,3.6,0);scene.add(glow)
+ const faint=[]
+ function light(geometry,options,strength,parent){
+  const m=new T.Mesh(geometry,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,...options}))
+  m.visible=false;faint.push([m,strength]);parent.add(m);return m
+ }
+ // White light enters one side of the lamp and leaves the other as a spectrum.
+ const beams=new T.Group();beams.position.y=3.59;scene.add(beams)
+ function beam(color,turn,width,strength){
+  const g=new T.CylinderGeometry(width,.06,9,20,1,true);g.translate(0,4.9,0);g.rotateZ(-Math.PI/2)
+  const fade=[],p=g.attributes.position
+  for(let i=0;i<p.count;i++){const v=p.getX(i)<1?1:0;fade.push(v,v,v)}
+  g.setAttribute('color',new T.Float32BufferAttribute(fade,3))
+  light(g,{color,vertexColors:true},strength,beams).rotation.y=turn
+ }
+ beam(0xfff3d0,Math.PI,.42,.6)
+ ;[0xff2d3f,0xff8a1f,0xffe02e,0x35e06a,0x28c8ff,0x4a62ff,0xb04dff].forEach((c,i)=>beam(c,(i-3)*.085,.3,.62))
+ // A jeweled rosette of glass and stars, centered on the lamp. Each piece is mirrored twelve times.
+ scene.add(camera)
+ const dot=document.createElement('canvas');dot.width=dot.height=32
+ const pen=dot.getContext('2d');pen.fillStyle='#fff';pen.arc(16,16,14,0,7);pen.fill()
+ const roundStar=new T.CanvasTexture(dot)
+ const heavens=[0,1].map(layer=>{
+  const g=new T.Group();camera.add(g)
+  const stars=[],glass=[],starTint=[],glassTint=[],c=new T.Color()
+  const mirror=(x,y,k)=>{const b=(k>>1)*Math.PI/3,q=k%2?-y:y;return [x*Math.cos(b)-q*Math.sin(b),x*Math.sin(b)+q*Math.cos(b),0]}
+  for(let i=0;i<34;i++){
+   const d=3+Math.sqrt(random())*40,a=random()*Math.PI/6
+   c.setHSL(random(),.4,.55+random()*.35)
+   for(let k=0;k<12;k++){stars.push(...mirror(d*Math.cos(a),d*Math.sin(a),k));starTint.push(c.r,c.g,c.b)}
+  }
+  for(let i=0;i<13;i++){
+   const d=(layer?5.6:4)+i*3,a=[0,Math.PI/6,Math.PI/12][(i+layer)%3],long=.8+i*.09,wide=.2+.035*i,turn=a+(i%3===2?.5:0)
+   c.setHSL((.62+i*.11+layer*.3)%1,.8,.55)
+   // A slender diamond, bright at the tip nearest the lamp.
+   const at=(u,v)=>[d*Math.cos(a)+u*Math.cos(turn)-v*Math.sin(turn),d*Math.sin(a)+u*Math.sin(turn)+v*Math.cos(turn)]
+   const near=at(-long,0),far=at(long*1.5,0),left=at(0,wide),right=at(0,-wide)
+   for(let k=0;k<12;k++)for(const [p,v] of [[near,1],[left,.6],[right,.35],[left,.6],[far,.08],[right,.35]]){glass.push(...mirror(p[0],p[1],k));glassTint.push(c.r*v,c.g*v,c.b*v)}
+  }
+  const build=(p,t)=>new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(p,3)).setAttribute('color',new T.Float32BufferAttribute(t,3))
+  light(build(glass,glassTint),{vertexColors:true},.75,g)
+  const s=new T.Points(build(stars,starTint),new T.PointsMaterial({map:roundStar,size:(layer?2.2:3.4)*Math.min(devicePixelRatio,2),sizeAttenuation:false,vertexColors:true,transparent:true,opacity:0,depthWrite:false}))
+  s.visible=false;faint.push([s,1]);g.add(s)
+  return g
+ })
+ let night=false,dark=0,flare=0,knocks=[],down=null
+ waves.forEach((w,i)=>w.material.emissive.setHSL(i*.618%1,1,.5))
+ function knock(){
+  const now=performance.now();flare=1
+  knocks=[...knocks.filter(t=>now-t<2500),now]
+  if(knocks.length<3)return
+  knocks=[];night=!night
+  host.classList.toggle('night',night);host.querySelector('h2').textContent=night?'Prism Night':'Beacon Bay'
+ }
+ function onLamp(e){
+  const p=lamp.position.clone().project(camera),edge=lamp.position.clone();edge.y+=.45
+  const x=(p.x+1)*innerWidth/2,y=(1-p.y)*innerHeight/2,reach=Math.abs((1-edge.project(camera).y)*innerHeight/2-y)
+  return Math.hypot(e.clientX-x,e.clientY-y)<Math.max(26,reach)
+ }
+ function nightfall(dt){
+  dark=T.MathUtils.clamp(dark+(night?dt:-dt)/(matchMedia('(prefers-reduced-motion: reduce)').matches?.01:2.2),0,1)
+  flare=Math.max(0,flare-dt*1.6)
+  const n=dark*dark*(3-2*dark)
+  sky.intensity=1.9-1.35*n;sun.intensity=2.4-1.95*n
+  ;[sky.color,sky.groundColor,sun.color].forEach((c,i)=>c.lerpColors(dayColors[i],nightColors[i],n))
+  lamp.material.emissiveIntensity=1+n+flare*1.5;glow.intensity=n*16+flare*14
+  for(const [o,strength] of faint){o.visible=n>0;o.material.opacity=n*strength}
+  for(const w of waves)w.material.emissiveIntensity=n*.9
+  camera.updateMatrixWorld()
+  const center=camera.worldToLocal(lamp.position.clone());center.multiplyScalar(-45/center.z)
+  for(const g of heavens)g.position.copy(center)
+  beams.rotation.y=time*.45;heavens[0].rotation.z=time*.03;heavens[1].rotation.z=-time*.045
+ }
  let angle=.46,elevation=.4,zoom=1,time=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
  function fit(){
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
@@ -2670,9 +2746,10 @@ function openBay(){
  }
  window.addEventListener('resize',fit);fit()
  canvas.style.touchAction='none'
- canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);down=onLamp(e)?[e.clientX,e.clientY]:null}
+ canvas.onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<10)knock();down=null}
  canvas.onpointermove=e=>{
-  if(!canvas.hasPointerCapture(e.pointerId))return
+  if(!canvas.hasPointerCapture(e.pointerId)){canvas.style.cursor=onLamp(e)?'pointer':'';return}
   angle-=e.movementX*.01;elevation=T.MathUtils.clamp(elevation+e.movementY*.008,.05,1.4)
  }
  canvas.onwheel=e=>zoom=T.MathUtils.clamp(zoom*Math.exp(e.deltaY*.001),.55,1.6)
@@ -2690,12 +2767,14 @@ function openBay(){
   b.position.set(r*Math.cos(t),3.3+i*.36+.13*Math.sin(t*4),r*Math.sin(t));b.rotation.y=-t
   b.children.forEach((wing,j)=>wing.rotation.z=(j?1:-1)*(.25+.37*Math.sin(time*5+i)))
   })
+  nightfall(dt)
   renderer.render(scene,camera)
  })
- bay={toggle,close(){
+ bay={toggle,knock,close(){
+  host.classList.remove('night');host.querySelector('h2').textContent='Beacon Bay'
   window.removeEventListener('resize',fit);renderer.setAnimationLoop(null)
   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
-  sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();canvas.remove()
+  roundStar.dispose();sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();canvas.remove()
  }}
  audio?.suspend();host.showModal();el('bayExit').focus({preventScroll:true})
 }
@@ -2718,6 +2797,7 @@ el('wordmark').onclick=e=>{
 onkeydown=e=>{
  if(bay){
   if(e.key===' '&&!e.target.matches('button')){e.preventDefault();if(!e.repeat)bay.toggle()}
+  if(e.key.toLowerCase()==='l'&&!e.repeat)bay.knock()
   return
  }
  if(e.ctrlKey||e.altKey||e.metaKey)return

@@ -15,6 +15,7 @@ colors, mirrors, scale or glass. Shift + R gives one instant surprise.
 With a photo or camera, R varies the optics instead.
 
 They say a beacon still burns behind the name. Knock five times.
+Then try the lamp. Three will do.
 
 Light and glass
 Press 9 for Optics. Choose Still, Moving sun or Passing clouds.
