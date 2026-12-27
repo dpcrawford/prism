@@ -1,4 +1,31 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Prism • Kaleidoscope</title>
+<!--
+MIT License
+
+Copyright (c) 2026 MojoNexus
+
+Prism was made by MojoNexus and Claude (Anthropic).
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Three.js, Matter.js and Rapier are included under their own licenses, below.
+-->
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:radial-gradient(ellipse,#23222c,#07080d 75%);color:#f5dec0;font:14px system-ui;accent-color:#e5bb7f;color-scheme:dark}
 canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
@@ -239,6 +266,7 @@ body.idle canvas{cursor:none}
 #panel input[type=color]{border:0;padding:0;background:none;width:44px}
 #panel #guide kbd{display:block;color:var(--gold);font-size:12px}
 #guide .row{min-height:32px}
+#credit{display:block;margin-top:22px}
 #guide h3{color:var(--gold);font:18px Georgia;margin:18px 0 6px}
 @media(max-width:400px){#pages{padding:12px 14px}#tabs{margin:0 12px}#panel button,#panel select{padding:5px 7px;font-size:12px}}
 @media(max-height:500px){#head{padding:5px 15px}#panel #base{padding:2px 15px}}
@@ -2552,6 +2580,7 @@ for(const [title,rows] of Object.entries(shortcutGroups)){
   row.className='row';row.textContent=text;k.textContent=key;row.append(k);el('guide').append(row)
  }
 }
+const credit=document.createElement('small');credit.id='credit';credit.textContent='Made by MojoNexus and Claude. Free to use, change and share under the MIT License.';el('guide').append(credit)
 el('helpKeys').onclick=el('hints').onclick=()=>page(el('guide').hidden?'guide':currentPage)
 function syncUI(){
  for(const e of panel.querySelectorAll('input[type=range]')){

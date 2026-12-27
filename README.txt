@@ -70,3 +70,10 @@ Where unavailable, PRISM downloads a PNG instead. Only the rendered image
 is exported. Press 1 for a 4096 x 4096 print.
 To share the app itself, pass along this ZIP. Your local favorites stay
 in your browser and are not part of the ZIP.
+
+Credits and license
+Made by MojoNexus and Claude (Anthropic).
+Prism is free to use, change, share and sell under the MIT License. Keep the
+copyright and license notice with any copy. See LICENSE.
+Three.js (MIT), Matter.js (MIT) and Rapier (Apache 2.0) keep their own
+licenses, included in index.html.
