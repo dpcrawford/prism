@@ -74,7 +74,7 @@ small{display:block;color:#c2bcb4;line-height:1.5;margin-top:10px}output{font-va
 html{touch-action:manipulation}
 </style>
 <button hidden id="camBadge">Stop camera</button><header><span id="wordmark">PRISM</span></header>
-<div id="showBar" hidden role="group" aria-label="Presentation"><button id="prevSlide" aria-label="Previous slide">←</button><output id="position"></output><button id="nextSlide" aria-label="Next slide">→</button><button id="hold">Pause</button><button id="exitShow">Exit</button></div><nav><button id="random">Randomizer <kbd>R</kbd></button><button id="more-like">More like this <kbd>⇧M</kbd></button><button id="settings" aria-controls="panel" aria-expanded="false">Settings <kbd>K</kbd></button></nav>
+<div id="showBar" hidden role="group" aria-label="Presentation"><button id="prevSlide" aria-label="Previous slide">←</button><output id="position"></output><button id="nextSlide" aria-label="Next slide">→</button><button id="hold">Pause</button><button id="exitShow">Exit</button></div><nav><button id="goBack" hidden>Back <kbd>⌫</kbd></button><button id="random">Randomizer <kbd>R</kbd></button><button id="more-like">More like this <kbd>⇧M</kbd></button><button id="settings" aria-controls="panel" aria-expanded="false">Settings <kbd>K</kbd></button></nav>
 <dialog id="panel" aria-label="Settings">
 <div id="head"><strong>Settings</strong><button id="helpKeys" hidden title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-pressed="false"><svg width="20" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="20" height="14" rx="3"/><path d="M4 5h2m2 0h2m2 0h2m2 0h2M4 8h2m2 0h2m2 0h2m2 0h2M7 11h8"/></svg></button><button id="closePanel" title="Close (Esc)" aria-label="Close settings">×</button></div>
 <div id="tabs" role="tablist" aria-label="Settings categories">
@@ -1984,7 +1984,7 @@ onresize=resize;resize()
 function label(){el('play').innerHTML=(running?'Pause':'Play')+' <kbd>Space</kbd>'}
 label()
 el('play').onclick=()=>{coast=0;running=!running;if(!running)settle=2;if(running&&!speed){speedInput.value=1;speedInput.oninput()}label()}
-el('glass').onclick=()=>{leaveSource();fill()}
+el('glass').onclick=()=>{remember();leaveSource();fill()}
 function immerse(){togglePanel(false);inside=!inside;el('eye').innerHTML=(inside?'Exit view':'Look inside')+' <kbd>I</kbd>';document.body.classList.toggle('immersive',inside);resize()}
 el('eye').innerHTML+=' <kbd>I</kbd>';el('eye').onclick=immerse
 canvas.ondblclick=immerse
@@ -2275,8 +2275,20 @@ function remixPhoto(){
  coast=0;setView([...pair,choose(zooms(pair[0]))]);setValue('lamp','Daylight')
  setValue('bend',choose([35,45,55]));setValue('rainbow',choose([25,40,55]));setValue('speed',choose([.5,.75,1]))
 }
+// The pattern you had before the last big change. Back swaps the two, so neither is lost.
+let past=null
+function remember(rec){past=rec||snapshot();el('goBack').hidden=false}
+function goBack(){
+ if(!past||choosing)return
+ const was=past,going=running
+ remember();reopen(was,true);running=going;label()
+ if(audible)audio?.resume()
+ wake()
+}
+el('goBack').onclick=()=>{goBack();document.activeElement?.blur()}
 let lastStyle=''
 function surprise(){
+ remember()
  const auto=running
  if(feed)remixPhoto()
  else{lastStyle=choose(Object.keys(styles).filter(s=>s!==lastStyle));design(lastStyle)}
@@ -2339,7 +2351,8 @@ function offer(kind){
  setTimeout(next,16,0)
 }
 function settleChoice(rec){
- const {wasRunning}=choosing
+ const {wasRunning,before}=choosing
+ if(rec!==before)remember(before)
  choosing=null
  reopen(rec,true);running=wasRunning;label()
  if(audible)audio.resume()
@@ -2618,7 +2631,7 @@ for(const [i,t] of tabs.entries()){
  }
 }
 const shortcutGroups={
- 'Quick access':[['K','Settings'],['Esc','Close panel or immersive view'],['?','Shortcut guide'],['R','Randomizer: pick one of four'],['Shift + R','Instant surprise'],['Shift + M','More like this'],['6','Reset to start'],['7 / 8 / 9 / 3','Play / Mix / Optics / Gallery']],
+ 'Quick access':[['K','Settings'],['Esc','Close panel or immersive view'],['?','Shortcut guide'],['R','Randomizer: pick one of four'],['Shift + R','Instant surprise'],['Shift + M','More like this'],['Backspace','Back to the pattern before'],['6','Reset to start'],['7 / 8 / 9 / 3','Play / Mix / Optics / Gallery']],
  Play:[['Space','Pause or play'],['S','Shake'],['G','New glass'],['− / +','Piece count'],['↑ ↓','Speed'],['← →','Rotate'],['[ ]','Zoom'],['I','Immersive view'],['X','Air or oil'],['Z','Oil viscosity'],['Q','Gravity'],['0','Reset physics'],['M','Sound'],['V','Volume']],
  Mechanics:[['Shift + 1','Chamber count'],['Shift + 2 / 3','Second / third speed'],['Shift + 4','Chamber depth'],['Shift + 5','Resistance'],['Shift + 6','Barrel sound'],['Shift + 7','Oil currents']],
  Explore:[['Shift + 8','Choose experience'],['Shift + 9','Harmony'],['Shift + minus','Base color'],['Shift + 0','Teleidoscope'],['Home','Choose photo'],['Insert','Start or stop camera'],['End','Return to glass'],['Shift + =','Crop size']],
@@ -2944,6 +2957,7 @@ onkeydown=e=>{
   if(next&&library.length)picks.selectedIndex=(picks.selectedIndex+dir+library.length)%library.length
   page("album");showPreview();picks.focus();el('album').scrollIntoView({block:'center'});return
  }
+ if(k==='backspace'){e.preventDefault();if(!e.repeat)goBack();return}
  if(e.shiftKey&&(k==='r'||k==='m')){e.preventDefault();if(!e.repeat){if(k==='r')surprise();else offer('more')}return}
  const actions={'6':'restart','1':'photo','2':'save','4':'revisit','5':'forget','0':'resetPhysics',n:'natural',u:'resetMix',r:'random',k:'settings',s:'shake',g:'glass',i:'eye',m:'sound',o:'restore',' ':'play','+':'more','=':'more','-':'less'}
  const ranges={e:'age',v:'volume',f:'loss',b:'bend',d:'rainbow'}
