@@ -1,4 +1,28 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Prism • Kaleidoscope</title>
+<meta name="theme-color" content="#07080d">
+<meta name="description" content="An interactive 3D kaleidoscope. Turn the barrel, pick from endless new patterns, use your own photo or camera, and save what you find. Free, no sign-up.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Prism">
+<meta property="og:description" content="An interactive 3D kaleidoscope. Turn the barrel, pick from endless new patterns, use your own photo or camera, and save what you find. Free, no sign-up.">
+<meta property="og:url" content="https://dpcrawford.github.io/prism/">
+<meta property="og:image" content="https://dpcrawford.github.io/prism/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prism being played">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28.100 9v14L16 30 3.900 23V9z' fill='%2317131f' stroke='%23e0a64a' stroke-width='2.200' stroke-linejoin='round'/%3E%3Cg fill='%2328b5a5'%3E%3Cpath d='M16 16 10.500 7.500h11z' transform='rotate(0 16 16)'/%3E%3Cpath d='M16 16 10.500 7.500h11z' transform='rotate(120 16 16)'/%3E%3Cpath d='M16 16 10.500 7.500h11z' transform='rotate(240 16 16)'/%3E%3C/g%3E%3Cg fill='%23f0673a'%3E%3Cpath d='M16 16 11.500 8h9z' transform='rotate(60 16 16)'/%3E%3Cpath d='M16 16 11.500 8h9z' transform='rotate(180 16 16)'/%3E%3Cpath d='M16 16 11.500 8h9z' transform='rotate(300 16 16)'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2.600' fill='%23ffe2a3'/%3E%3C/svg%3E">
+<script>
+// zoomed: two fingers can move the page on the play area once it is zoomed in. The last part makes this installable from a website.
+(() => {
+  const v = window.visualViewport, root = document.documentElement
+  v?.addEventListener('resize', () => root.classList.toggle('zoomed', v.scale > 1.01))
+  // a box that opens on its main button still shows its top first
+  addEventListener('focusin', e => { const box = e.target.autofocus && e.target.closest('dialog'); if (box && !box.contains(e.relatedTarget)) requestAnimationFrame(() => { box.scrollTop = 0 }) })
+  if (!/^https?:/.test(location.protocol)) return
+  for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'icon-192.png']]) document.head.append(Object.assign(document.createElement('link'), { rel, href }))
+  if (isSecureContext) navigator.serviceWorker?.register('sw.js').catch(() => {})
+})()
+</script>
 <!--
 MIT License
 
@@ -26,7 +50,7 @@ Three.js, Matter.js and Rapier are included under their own licenses, below.
 -->
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:radial-gradient(ellipse,#23222c,#07080d 75%);color:#f5dec0;font:14px system-ui;accent-color:#e5bb7f;color-scheme:dark}
-canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+canvas{display:block;touch-action:pinch-zoom;cursor:grab}canvas:active{cursor:grabbing}
 header,nav{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px}
 header{top:3%;letter-spacing:.46em;font:18px Georgia;letter-spacing:.46em;pointer-events:none}nav{bottom:3%}
 button,select{background:#181821f5;border:1px solid #635344;color:inherit;font:inherit;border-radius:24px;padding:10px 16px;cursor:pointer;white-space:nowrap}
@@ -46,6 +70,8 @@ small{display:block;color:#c2bcb4;line-height:1.5;margin-top:10px}output{font-va
 @media(min-width:780px){body.editing nav,body.editing header{left:calc(50% - 188px)}body.editing canvas{translate:-188px 0}}
 @media(max-width:410px){dialog{padding:0 10px 12px}dialog button{padding:6px;font-size:12px}.row{flex-wrap:wrap}kbd{margin-left:2px}}
 @media(max-height:750px){dialog label,dialog .row{min-height:32px}#head{padding:8px 0}h2{margin-top:6px;padding-top:7px}dialog button,select{padding:5px 8px}}
+
+html{touch-action:manipulation}
 </style>
 <button hidden id="camBadge">Stop camera</button><header><span id="wordmark">PRISM</span></header>
 <div id="showBar" hidden role="group" aria-label="Presentation"><button id="prevSlide" aria-label="Previous slide">←</button><output id="position"></output><button id="nextSlide" aria-label="Next slide">→</button><button id="hold">Pause</button><button id="exitShow">Exit</button></div><nav><button id="random">Randomizer <kbd>R</kbd></button><button id="more-like">More like this <kbd>⇧M</kbd></button><button id="settings" aria-controls="panel" aria-expanded="false">Settings <kbd>K</kbd></button></nav>
