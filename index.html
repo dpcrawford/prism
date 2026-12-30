@@ -1144,6 +1144,29 @@ function removePiece(b){
  registry.delete(b.key);world.removeRigidBody(b.rb)
  if(b.mesh){chamber.remove(b.mesh);b.mesh.geometry.dispose()}
 }
+// Turning flings floating glass outward and it gathers in clumps. This eases crowded pieces toward the open glass,
+// slowly enough to look like the oil's own drift. Walls count as crowded too, so the edges don't fill up.
+const push=.036;let beat=0
+function loosen(){
+ if(beat++%3)return
+ const reach=1.9*Math.sqrt(10.8*layers/Math.max(8,pieces.length)),half=reach*.5,at=pieces.map(b=>b.rb.translation()),go=pieces.map(()=>[0,0])
+ for(let i=0;i<pieces.length;i++){
+  const p=at[i]
+  for(let j=0;j<i;j++){
+   if(pieces[i].layer!==pieces[j].layer)continue
+   const x=p.x-at[j].x,y=p.y-at[j].y,d=Math.hypot(x,y)
+   if(d>=reach||d<.001)continue
+   const k=(1-d/reach)/d
+   go[i][0]+=x*k;go[i][1]+=y*k;go[j][0]-=x*k;go[j][1]-=y*k
+  }
+  for(let c=0;c<3;c++){
+   const [x,y]=corners[c],[X,Y]=corners[(c+1)%3],l=Math.hypot(X-x,Y-y),nx=(Y-y)/l,ny=(x-X)/l
+   const d=(p.x-x/100)*nx+(p.y-y/100)*ny
+   if(d<half){const k=1.6*(1-Math.max(0,d)/half);go[i][0]+=nx*k;go[i][1]+=ny*k}
+  }
+ }
+ pieces.forEach((b,i)=>{const v=b.rb.linvel();b.rb.setLinvel({x:v.x+T.MathUtils.clamp(go[i][0],-2,2)*push,y:v.y+T.MathUtils.clamp(go[i][1],-2,2)*push,z:v.z},true)})
+}
 function shake(){
  for(const b of pieces){
   const a=Math.random()*Math.PI*2
@@ -1162,6 +1185,7 @@ function tick(){
  const listen=audible&&!document.hidden&&audio.state==='running'&&audio.currentTime-lastHit>.032
  if(listen)for(const b of pieces)b.velocity=b.rb.linvel()
  if(gliding>0)glide()
+ else if(oil&&gravity<.5&&!initializing&&(running||drag))loosen()
  world.step(events);for(const b of pieces)if(Math.abs(b.rb.translation().z)>halfDepth)contain(b,true)
  let best=.24,hit
  events.drainCollisionEvents((i,j,start)=>{
@@ -2207,19 +2231,22 @@ const styles={
  Glow:{size:[120,140],count:[64,74],mirrors:[...mandala,...mosaic,...spiral],zooms:[1.75,1.95,2.15],chambers:[1,2],speed:[.5,.75],limits:{bare:.4,dark:.7,busy:.2}},
  Wild:{size:[110,130,140],count:[76,84],mirrors:[[7,60],[7,36],[6,60],[4,90],[5,45],[5,30]],zooms:[1.75,2,2.3],chambers:[2],speed:[1.25,1.5,2],limits:{bare:.2,dark:.14,busy:.2}}
 }
+// The first thing anyone sees: a full, bright mandala or mosaic, different on every visit.
+const opening={size:[130,140],count:[66,76],mirrors:[[2,60],[2,45],[2,36],[3,60],[3,30]],zooms:[2.1,2.3,2.5],chambers:[1],speed:[.5],limits:{bare:.1,dark:.06,busy:.12},
+ blends:['Rose Window','Harlequin','Color Wheel','Sea Glass','Coral Reef','Jewel Box','Murano','Butterfly House','Cherry Blossom']}
 const vivid=['#ffe27a','#ffc0dc','#aef0ff','#dcffab','#ffc79a']
 let recent=[]
 function blendFor(style,taken){
- const fits=b=>(b[1]==='Afterglow')===(style==='Glow')&&!taken.includes(b[1])
+ const fits=b=>style==='Opening'?opening.blends.includes(b[0]):(b[1]==='Afterglow')===(style==='Glow')&&!taken.includes(b[1])
  const pool=blends.filter(b=>fits(b)&&!recent.includes(b[0]))
  const found=choose(pool.length?pool:blends.filter(fits))
  recent=[found[0],...recent].slice(0,14)
  return found
 }
 function design(style,taken=[],hue=Math.random()){
- const plan=styles[style],[,theme,harmony,tones,,lamps,{mix={}}]=blendFor(style,taken)
+ const plan=styles[style]||opening,[,theme,harmony,tones,,lamps,{mix={}}]=blendFor(style,taken)
  taken.push(theme)
- let [lamp,tint]=lights[choose(lamps)]
+ let [lamp,tint]=lights[style==='Opening'?'day':choose(lamps)]
  const glowing=lamp==='Blacklight',wild=style==='Wild'
  if(wild&&Math.random()<.6){lamp='Custom';tint=choose(vivid)}
  el('experience').value='';describe();coast=0
@@ -2620,6 +2647,7 @@ panel.addEventListener('input',syncUI)
 panel.addEventListener('change',syncUI)
 document.addEventListener('click',()=>queueMicrotask(syncUI));document.addEventListener('keyup',syncUI)
 page('basic')
+{const moving=running;try{design('Opening')}catch(error){console.error(error)}running=moving;label();displayCount();syncUI()}
 const originalScene=structuredClone(snapshot()),originalRunning=running
 el('restart').onclick=()=>{
  reopen(originalScene,true)
